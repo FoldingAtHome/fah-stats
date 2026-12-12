@@ -2,6 +2,7 @@
 // Work-unit status lookup by Project/Run/Clone/Gen. The PRCG field accepts a
 // pasted log string (e.g. "Project:10433 (Run 1, Clone 1, Gen 1)").
 import {api}         from '../api'
+import {wuQuery}     from '../prcg'
 import {num, compact, toDate} from '../format'
 import StatTable     from '../components/stat-table.vue'
 import LoadState     from '../components/load-state.vue'
@@ -12,7 +13,10 @@ export default {
   name: 'Wu',
   components: {StatTable, LoadState},
   data() {
-    return {prcg: '', p: '', r: '', c: '', g: '', loading: false, searched: false, error: null, wus: []}
+    return {
+      prcg: '', p: '', r: '', c: '', g: '', requestId: 0,
+      loading: false, searched: false, error: null, wus: []
+    }
   },
   computed: {
     columns() {
@@ -30,6 +34,21 @@ export default {
       ]
     }
   },
+  watch: {
+    '$route.query': {
+      immediate: true,
+      handler(query) {
+        const wu = wuQuery(query)
+        if (!wu) return
+        this.prcg = ''
+        this.p = wu.project
+        this.r = wu.run
+        this.c = wu.clone
+        this.g = wu.gen
+        this.search()
+      }
+    }
+  },
   methods: {
     // 24-hour UTC, no comma: "2025-01-16 03:01:09"
     dt(v) {const d = toDate(v); return d ? d.toISOString().slice(0, 19).replace('T', ' ') : ''},
@@ -40,14 +59,21 @@ export default {
     async search() {
       this.parsePRCG()
       if (!(this.p !== '' && this.r !== '' && this.c !== '' && this.g !== '')) return
+      // A slow response must not replace a more recent lookup.
+      const id = ++this.requestId
       this.searched = true
       this.loading  = true
       this.error    = null
       this.wus      = []
       try {
-        this.wus = await api(`/project/${this.p}/run/${this.r}/clone/${this.c}/gen/${this.g}`)
-      } catch (e) {this.error = e.message || 'Lookup failed'}
-      finally {this.loading = false}
+        const {p, r, c, g} = this
+        const rows = await api(`/project/${p}/run/${r}/clone/${c}/gen/${g}`)
+        if (id === this.requestId) this.wus = rows
+      } catch (e) {
+        if (id === this.requestId) this.error = e.message || 'Lookup failed'
+      } finally {
+        if (id === this.requestId) this.loading = false
+      }
     }
   }
 }
