@@ -56,7 +56,15 @@ export default {
 <style lang="stylus">
 .donor-lookup
   .donor-card
+    display flex
+    flex-direction column
     height calc(45em + 2px)
+
+    // Let the team table scroll in the space left after the timestamp wraps.
+    .body
+      min-height 0
+      .stat-table
+        display grid
 
     > div
       padding 1em

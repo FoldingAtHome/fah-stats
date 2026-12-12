@@ -1,5 +1,5 @@
 <script>
-import {num, ago, compact} from '../format'
+import {num, ago, compact, toDate} from '../format'
 import RankBadge       from './rank-badge.vue'
 import StatTable       from './stat-table.vue'
 import {Trophy, Pencil} from 'lucide-vue-next'
@@ -14,6 +14,11 @@ export default {
   },
   computed: {
     hasError() {return this.donor.status === 'error'},
+    lastRecorded() {
+      const d = toDate(this.donor.last)
+      if (!d || isNaN(d)) return ''
+      return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
+    },
     teamColumns() {
       return [
         {field: 'name', label: 'Team', link: row => '/team/' + row.team,
@@ -66,7 +71,8 @@ export default {
           trophy(:size="15")
           span Points Award
       p #[b(:title="num(donor.score)") {{compact(donor.score)}}] points earned by contributing #[b(:title="num(donor.wus)") {{compact(donor.wus)}}] work units.
-      p(v-if="donor.last") Last work unit recorded #[b {{ago(donor.last)}}].
+      p(v-if="lastRecorded").
+        Last work unit recorded #[b {{ago(donor.last)}}] ({{lastRecorded}}).
       h3 Active clients
       .active
         p #[b {{num(donor.active_7)}}] within 7 days
