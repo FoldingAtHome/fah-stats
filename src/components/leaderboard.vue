@@ -30,7 +30,7 @@ export default {
       tab:    'monthly',                                // 'monthly' | 'alltime'
       period: {month: now.getMonth() + 1, year: now.getFullYear()},
       query: '', mode: 'like', searched: false,         // mode: exact|prefix|suffix|like
-      loading: true, error: null, rows: []
+      loading: true, error: null, rows: [], requestId: 0
     }
   },
   computed: {
@@ -60,12 +60,20 @@ export default {
     doSearch()    {this.searched = !!this.query.trim(); this.load()},
     clearSearch() {this.query = ''; this.searched = false; this.load()},
     async load() {
+      // Switching tabs, changing months or searching can overlap a prior load.
+      const id = ++this.requestId
       this.loading = true
       this.error   = null
       try {
-        this.rows = this.tab === 'monthly' ? await this.loadMonthly() : await this.loadAllTime()
-      } catch (e) {this.error = e}
-      finally {this.loading = false}
+        const rows = this.tab === 'monthly'
+          ? await this.loadMonthly()
+          : await this.loadAllTime()
+        if (id === this.requestId) this.rows = rows
+      } catch (e) {
+        if (id === this.requestId) this.error = e
+      } finally {
+        if (id === this.requestId) this.loading = false
+      }
     },
     pattern(q) {
       if (this.mode === 'prefix') return q + '%'
