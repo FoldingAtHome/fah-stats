@@ -42,7 +42,7 @@ const UNITS = [
 export function ago(v) {
   const d = toDate(v)
   if (!d) return ''
-  const rtf = new Intl.RelativeTimeFormat(undefined, {numeric: 'auto'})
+  const rtf = new Intl.RelativeTimeFormat('en', {numeric: 'auto'})
   const s = (Date.now() - d.getTime()) / 1000
   for (const [unit, secs] of UNITS)
     if (Math.abs(s) >= secs) return rtf.format(Math.round(-s / secs), unit)
