@@ -27,6 +27,12 @@ export function toDate(v) {
   return isNaN(d) ? null : d
 }
 
+// Use the same timestamp for the Recent CPUs link and its WU Status result.
+export function utcDateTime(v) {
+  const d = toDate(v)
+  return !d || isNaN(d) ? '' : d.toISOString().slice(0, 19).replace('T', ' ')
+}
+
 // Localized date, e.g. "Jun 17, 2026"
 export function date(v) {
   const d = toDate(v)
