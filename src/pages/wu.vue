@@ -3,7 +3,7 @@
 // pasted log string (e.g. "Project:10433 (Run 1, Clone 1, Gen 1)").
 import {api}         from '../api'
 import {wuQuery}     from '../prcg'
-import {num, compact, toDate} from '../format'
+import {num, compact, utcDateTime} from '../format'
 import StatTable     from '../components/stat-table.vue'
 import LoadState     from '../components/load-state.vue'
 
@@ -25,9 +25,12 @@ export default {
         {field: 'team', label: 'Team', width: '5.5em', align: 'right', link: row => '/team/' + row.team},
         {field: 'cpuid', label: 'CPUID', width: '12em', hideMobile: true},
         {field: 'credit', label: 'Credit', width: '4.5em', align: 'right', format: compact, title: num},
-        {field: 'assign_time', label: 'Assigned', width: '11em', format: this.dt, hideMobile: true},
-        {field: 'log_time', label: 'Returned', width: '11em', format: this.dt, hideMobile: true},
-        {field: 'credit_time', label: 'Credited', width: '11em', format: this.dt, hideMobile: true},
+        {field: 'assign_time', label: 'Assigned (UTC)', width: '11em',
+          format: utcDateTime, hideMobile: true},
+        {field: 'log_time', label: 'Returned (UTC)', width: '11em',
+          format: utcDateTime, hideMobile: true},
+        {field: 'credit_time', label: 'Credited (UTC)', width: '11em',
+          format: utcDateTime, hideMobile: true},
         {field: 'days', label: 'Days', width: '4em', align: 'right',
           format: v => v == null || v === '' ? '' : Number(v).toLocaleString(undefined, {maximumFractionDigits: 2})},
         {field: 'code', label: 'Code', width: '6.5em'}
@@ -50,8 +53,6 @@ export default {
     }
   },
   methods: {
-    // 24-hour UTC, no comma: "2025-01-16 03:01:09"
-    dt(v) {const d = toDate(v); return d ? d.toISOString().slice(0, 19).replace('T', ' ') : ''},
     parsePRCG() {
       const m = PRCG.exec(this.prcg)
       if (m) {[, this.p, this.r, this.c, this.g] = m; this.prcg = ''}
