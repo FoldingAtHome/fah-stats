@@ -10,8 +10,11 @@ export default {
   data() {return {loading: true, error: null, credits: [], hours: []}},
   computed: {
     xFmt() {
-      return x => new Date(x).toLocaleDateString(undefined,
-        {month: 'short', day: 'numeric', hour: 'numeric'})
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'UTC', month: 'short', day: 'numeric',
+        hourCycle: 'h23', hour: '2-digit', minute: '2-digit'
+      })
+      return x => fmt.format(x) + ' UTC'
     },
     yFmt() {return num}
   },
@@ -29,7 +32,7 @@ export default {
         this.hours   = []
         for (const r of log || []) {
           const d = toDate(r.ts)
-          if (!d) continue
+          if (!d || !Number.isFinite(d.getTime())) continue
           this.credits.push({x: d.getTime(), y: r.credits})
           if (r.time != null) this.hours.push({x: d.getTime(), y: Math.round(r.time / 3600)})
         }

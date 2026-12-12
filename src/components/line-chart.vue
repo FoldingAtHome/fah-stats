@@ -12,9 +12,13 @@ export default {
     xFormat: {type: Function, default: x => String(x)},
     yFormat: {type: Function, default: y => String(y)}
   },
-  data() {return {width: 600, hover: -1}},
+  data() {return {width: 600, tickWidth: 112, hover: -1}},
   computed: {
-    pad()   {return {t: 12, r: 12, b: 22, l: 64}},
+    // Leave room for the hover readout and the last centered time label.
+    pad() {
+      const half = Math.ceil(this.tickWidth / 2)
+      return {t: 28, r: half, b: 22, l: Math.max(64, half)}
+    },
     plotW() {return Math.max(0, this.width - this.pad.l - this.pad.r)},
     plotH() {return Math.max(0, this.height - this.pad.t - this.pad.b)},
     bounds() {
@@ -37,21 +41,42 @@ export default {
     },
     polyline() {return this.pts.map(p => p.sx.toFixed(1) + ',' + p.sy.toFixed(1)).join(' ')},
     xticks() {
-      const n = Math.min(5, this.series.length)
-      if (n < 2) return []
+      if (!this.pts.length) return []
+      // Space labels by elapsed time, even if some hours are missing.
+      const {xmin, xmax} = this.bounds
+      const fit = 1 + Math.floor(this.plotW / this.tickWidth)
+      const n = this.xFormat(xmin) === this.xFormat(xmax) ? 1 :
+        Math.min(5, this.pts.length, fit)
       const out = []
       for (let i = 0; i < n; i++) {
-        const p = this.pts[Math.round(i * (this.series.length - 1) / (n - 1))]
-        if (p) out.push({x: p.sx, label: this.xFormat(p.x)})
+        const f = n === 1 ? 0 : i / (n - 1)
+        out.push({
+          x: this.pad.l + f * this.plotW,
+          label: this.xFormat(xmin + f * (xmax - xmin))
+        })
       }
       return out
     },
     hoverPt() {return this.hover >= 0 ? this.pts[this.hover] : null}
   },
-  mounted() {this.measure(); window.addEventListener('resize', this.measure)},
-  beforeUnmount() {window.removeEventListener('resize', this.measure)},
+  mounted() {
+    this.measure()
+    this.observer = new ResizeObserver(this.measure)
+    this.observer.observe(this.$refs.wrap)
+  },
+  beforeUnmount() {this.observer.disconnect()},
   methods: {
-    measure() {if (this.$refs.wrap) this.width = this.$refs.wrap.clientWidth},
+    measure() {
+      const wrap = this.$refs.wrap
+      if (!wrap || !wrap.clientWidth) return
+      this.width = wrap.clientWidth
+
+      // Allow for wider system fonts and leave a gap between labels.
+      for (const label of wrap.querySelectorAll('.tick')) {
+        const size = Math.ceil(label.getComputedTextLength()) + 10
+        this.tickWidth = Math.max(this.tickWidth, size)
+      }
+    },
     onMove(e) {
       if (!this.pts.length) return
       const mx = e.clientX - this.$refs.wrap.getBoundingClientRect().left
@@ -72,13 +97,16 @@ export default {
     text.axis(:x="pad.l - 8" :y="pad.t + 4" text-anchor="end") {{yFormat(bounds.ymax)}}
     text.axis(:x="pad.l - 8" :y="height - pad.b" text-anchor="end") {{yFormat(bounds.ymin)}}
     line.grid(:x1="pad.l" :y1="pad.t" :x2="pad.l" :y2="height - pad.b")
-    line.grid(:x1="pad.l" :y1="height - pad.b" :x2="width - pad.r" :y2="height - pad.b")
-    text.axis(v-for="(t, i) in xticks" :key="i" :x="t.x" :y="height - pad.b + 14" text-anchor="middle") {{t.label}}
+    line.grid(:x1="pad.l" :y1="height - pad.b"
+              :x2="pad.l + plotW" :y2="height - pad.b")
+    text.axis.tick(v-for="(t, i) in xticks" :key="i" :x="t.x"
+                   :y="height - pad.b + 14" text-anchor="middle") {{t.label}}
     polyline.line(:points="polyline" :style="lineStyle()")
     template(v-if="hoverPt")
       line.cross(:x1="hoverPt.sx" :y1="pad.t" :x2="hoverPt.sx" :y2="height - pad.b")
       circle.dot(:cx="hoverPt.sx" :cy="hoverPt.sy" r="3" :style="dotStyle()")
-      text.read(:x="hoverPt.sx" :y="pad.t + 2" :text-anchor="hoverPt.sx > width / 2 ? 'end' : 'start'") {{xFormat(hoverPt.x)}} · {{yFormat(hoverPt.y)}}
+      text.read(:x="width / 2" y="16" text-anchor="middle")
+        | {{xFormat(hoverPt.x)}} · {{yFormat(hoverPt.y)}}
   .empty(v-else) No data
 </template>
 
