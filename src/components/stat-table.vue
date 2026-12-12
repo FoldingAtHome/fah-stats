@@ -2,7 +2,8 @@
 // Generic sortable, virtual-scrolling table — the workhorse for every
 // leaderboard and member list. Columns:
 //   {field, label, width?, align?, format?(v,row,i), link?(row),
-//    image?: 'base64'|'url', sortable?: false, hideMobile?: true}
+//    image?: 'base64'|'url', sortable?: false, hideMobile?: true,
+//    mobile?: column overrides for small screens}
 import {thumb} from '../format'
 
 const ROW_H       = 38   // px; MUST equal the tbody td height in <style>
@@ -43,7 +44,11 @@ export default {
   computed: {
     // Drop hideMobile columns entirely on mobile — not just display:none them,
     // which would leave table-layout:fixed reserving a phantom column width.
-    cols() {return this.isMobile ? this.columns.filter(c => !c.hideMobile) : this.columns},
+    cols() {
+      if (!this.isMobile) return this.columns
+      return this.columns.filter(c => !c.hideMobile)
+        .map(c => c.mobile ? {...c, ...c.mobile} : c)
+    },
     sortedRows() {
       if (!this.sortField) return this.rows
       const f = this.sortField, dir = this.sortDir

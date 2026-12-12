@@ -36,8 +36,14 @@ export default {
   computed: {
     columns() {
       const name = {field: 'name', label: this.nameLabel, slot: 'name'}
-      const credit = {field: 'credit', label: 'Credit', width: '5.5em', align: 'right', format: compact, title: num}
-      const wus = {field: 'wus', label: 'WUs', width: '5.5em', align: 'right', format: compact, title: num, hideMobile: true}
+      const credit = {
+        field: 'credit', label: 'Credit', width: '13.5em', align: 'right',
+        format: num, title: num, mobile: {width: '5.5em', format: compact}
+      }
+      const wus = {
+        field: 'wus', label: 'WUs', width: '10em', align: 'right',
+        format: num, title: num, hideMobile: true
+      }
       if (this.tab === 'monthly')
         return [
           {label: 'Rank', width: '3.75em', align: 'right', format: (v, row) => row._rank},
